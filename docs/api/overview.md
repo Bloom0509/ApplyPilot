@@ -67,10 +67,23 @@ Application records are private to the signed-in candidate. Status values are `i
 
 Migration revision `20261128_0004` creates the application table. Apply it with `alembic -c backend/alembic.ini upgrade head` before using these endpoints.
 
+## Application materials
+
+Material drafts are private to the signed-in candidate. Generation uses a local template with saved profile facts and optional job description text; skills already present in both the profile and job description are prioritized. It does not call an LLM or invent missing candidate facts. Drafts remain editable and must be reviewed by the candidate before use. Editing reviewed content clears its review marker.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET | `/api/v1/materials` | List the signed-in candidate's drafts. Accepts optional `application_id`. |
+| POST | `/api/v1/materials/generate` | Generate and persist a `resume` or `cover_letter` draft for an owned `application_id`, or standalone using `job_title` and `company`. `job_description` can be supplied or comes from the application record. |
+| PATCH | `/api/v1/materials/{draft_id}` | Save edited `content`, mark it reviewed with `reviewed: true`, or clear review with `reviewed: false`. |
+| DELETE | `/api/v1/materials/{draft_id}` | Delete an owned draft. |
+
+Application records accept optional `job_description` text so it can be reused when generating drafts. Migration revision `20261129_0005` adds this field and the draft table.
+
 Apply database migrations before starting the API:
 
 ```powershell
 alembic -c backend/alembic.ini upgrade head
 ```
 
-Planned resource groups after the profile workflow include job listings, match evaluations, application drafts, application status events, and follow-up reminders.
+Employer submission integrations and additional job providers remain planned.

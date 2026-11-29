@@ -44,6 +44,7 @@ export default function SavedJobsPage({ onDiscover }) {
         company: job.company,
         location: job.location || null,
         job_url: job.url || null,
+        job_description: job.description || null,
         status: "interested",
         applied_at: null,
         notes: null,

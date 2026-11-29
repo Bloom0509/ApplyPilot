@@ -77,12 +77,39 @@ class CandidateApplication(Base):
     company: Mapped[str] = mapped_column(String(200), nullable=False)
     location: Mapped[str | None] = mapped_column(String(300))
     job_url: Mapped[str | None] = mapped_column(String(2000))
+    job_description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(
         String(24), nullable=False, default="interested", server_default="interested"
     )
     applied_at: Mapped[date | None] = mapped_column(Date)
     notes: Mapped[str | None] = mapped_column(Text)
     follow_up_date: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class ApplicationMaterialDraft(Base):
+    __tablename__ = "application_material_drafts"
+    __table_args__ = (
+        CheckConstraint("material_type IN ('resume', 'cover_letter')", name="ck_material_drafts_type"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("candidate_users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    application_id: Mapped[int | None] = mapped_column(
+        ForeignKey("candidate_applications.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    material_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    company: Mapped[str] = mapped_column(String(200), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createApplication, deleteApplication, getApplications, updateApplication } from "../services/api.js";
+import ApplicationMaterialsPanel from "./ApplicationMaterialsPanel.jsx";
 
 const statuses = ["interested", "applied", "interviewing", "offer", "rejected", "withdrawn"];
 const statusLabels = {
@@ -39,7 +40,7 @@ export default function ApplicationsPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [newApplication, setNewApplication] = useState({
-    title: "", company: "", location: "", job_url: "", status: "interested",
+    title: "", company: "", location: "", job_url: "", job_description: "", status: "interested",
     applied_at: "", notes: "", follow_up_date: "",
   });
 
@@ -84,12 +85,13 @@ export default function ApplicationsPage() {
         ...newApplication,
         location: newApplication.location || null,
         job_url: newApplication.job_url || null,
+        job_description: newApplication.job_description || null,
         applied_at: newApplication.applied_at || null,
         notes: newApplication.notes || null,
         follow_up_date: newApplication.follow_up_date || null,
       });
       setApplications((current) => [created, ...current]);
-      setNewApplication({ title: "", company: "", location: "", job_url: "", status: "interested", applied_at: "", notes: "", follow_up_date: "" });
+      setNewApplication({ title: "", company: "", location: "", job_url: "", job_description: "", status: "interested", applied_at: "", notes: "", follow_up_date: "" });
       setMessage("Application added to your tracker.");
     } catch (requestError) {
       setError(requestError.message || "Could not add the application.");
@@ -171,6 +173,7 @@ export default function ApplicationsPage() {
           <label>Company<input required maxLength="200" value={newApplication.company} onChange={(event) => changeNewApplication("company", event.target.value)} /></label>
           <label>Location<input maxLength="300" value={newApplication.location} onChange={(event) => changeNewApplication("location", event.target.value)} /></label>
           <label>Job link<input type="url" maxLength="2000" placeholder="https://…" value={newApplication.job_url} onChange={(event) => changeNewApplication("job_url", event.target.value)} /></label>
+          <label className="application-notes-field">Job description<textarea rows="4" maxLength="30000" placeholder="Paste the job description to tailor material drafts." value={newApplication.job_description} onChange={(event) => changeNewApplication("job_description", event.target.value)} /></label>
           <label>Status<select value={newApplication.status} onChange={(event) => changeNewApplication("status", event.target.value)}>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></label>
           <label>Applied date<input type="date" value={newApplication.applied_at} onChange={(event) => changeNewApplication("applied_at", event.target.value)} /></label>
           <label>Follow-up date<input type="date" value={newApplication.follow_up_date} onChange={(event) => changeNewApplication("follow_up_date", event.target.value)} /></label>
@@ -199,6 +202,7 @@ export default function ApplicationsPage() {
                   {application.job_url && <a href={application.job_url} target="_blank" rel="noopener noreferrer">Open listing ↗</a>}
                 </header>
                 {reminder && !["offer", "rejected", "withdrawn"].includes(application.status) && <p className={`application-reminder ${overdue ? "is-overdue" : ""}`}>{reminder}</p>}
+                <ApplicationMaterialsPanel application={application} />
                 <div className="application-edit-grid">
                   <label>Status<select value={draft.status} onChange={(event) => changeDraft(application, "status", event.target.value)}>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></label>
                   <label>Applied date<input type="date" value={draft.applied_at} onChange={(event) => changeDraft(application, "applied_at", event.target.value)} /></label>

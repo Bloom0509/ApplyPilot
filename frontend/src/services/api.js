@@ -108,3 +108,20 @@ export async function updateApplication(applicationId, updates) {
 export async function deleteApplication(applicationId) {
   return request(`/api/v1/applications/${applicationId}`, { method: "DELETE" });
 }
+
+export async function getMaterialDrafts(applicationId) {
+  const params = new URLSearchParams({ application_id: String(applicationId) });
+  return request(`/api/v1/materials?${params}`);
+}
+
+export async function generateMaterialDraft(material) {
+  return request("/api/v1/materials/generate", { method: "POST", body: JSON.stringify(material) });
+}
+
+export async function updateMaterialDraft(draftId, updates) {
+  return request(`/api/v1/materials/${draftId}`, { method: "PATCH", body: JSON.stringify(updates) });
+}
+
+export async function deleteMaterialDraft(draftId) {
+  return request(`/api/v1/materials/${draftId}`, { method: "DELETE" });
+}

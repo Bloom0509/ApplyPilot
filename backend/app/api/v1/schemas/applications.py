@@ -12,6 +12,7 @@ class ApplicationCreate(BaseModel):
     company: str = Field(min_length=1, max_length=200)
     location: str | None = Field(default=None, max_length=300)
     job_url: str | None = Field(default=None, max_length=2000)
+    job_description: str | None = Field(default=None, max_length=30000)
     status: ApplicationStatus = "interested"
     applied_at: date | None = None
     notes: str | None = Field(default=None, max_length=10000)
@@ -23,6 +24,7 @@ class ApplicationUpdate(BaseModel):
     company: str | None = Field(default=None, min_length=1, max_length=200)
     location: str | None = Field(default=None, max_length=300)
     job_url: str | None = Field(default=None, max_length=2000)
+    job_description: str | None = Field(default=None, max_length=30000)
     status: ApplicationStatus | None = None
     applied_at: date | None = None
     notes: str | None = Field(default=None, max_length=10000)
@@ -36,6 +38,7 @@ class ApplicationResponse(BaseModel):
     company: str
     location: str | None
     job_url: str | None
+    job_description: str | None
     status: ApplicationStatus
     applied_at: date | None
     notes: str | None
