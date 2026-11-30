@@ -64,21 +64,23 @@ def get_jobs(
     location: str | None = Query(default=None, max_length=120),
     remote: bool | None = None,
     job_type: str | None = Query(default=None, max_length=100),
+    source: str = Query(default="all", pattern="^(all|arbeitnow|remotive)$"),
     page: int = Query(default=1, ge=1, le=1000),
     db: Session = Depends(get_db),
     user: CandidateUser = Depends(get_current_user),
 ) -> JobSearchResponse:
     profile = db.query(CandidateProfileModel).filter_by(user_id=user.id).first()
     try:
-        jobs, total, next_page = search_jobs(
+        jobs, total, next_page, source_label = search_jobs(
             query=q,
             location=location,
             remote=remote,
             job_type=job_type,
+            source=source,
             page=page,
         )
     except JobSourceError as error:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(error)) from error
     jobs = [score_job(job, profile) for job in jobs]
     jobs.sort(key=lambda job: job.match_score if job.match_score is not None else -1, reverse=True)
-    return JobSearchResponse(jobs=jobs, total=total, page=page, next_page=next_page)
+    return JobSearchResponse(jobs=jobs, total=total, page=page, next_page=next_page, source=source_label)

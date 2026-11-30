@@ -8,7 +8,7 @@ function JobCard({ job, isSaved, isSaving, onToggleSave }) {
   return (
     <article className="discovery-job-card">
       <div className="discovery-job-topline">
-        <span className="job-source-label">Arbeitnow listing</span>
+        <span className="job-source-label">{job.source} listing</span>
         {posted && <time dateTime={job.posted_at}>Posted {posted}</time>}
       </div>
       <h2>{job.title}</h2>
@@ -28,7 +28,7 @@ function JobCard({ job, isSaved, isSaving, onToggleSave }) {
         </>}
       </div>
       {job.description && <p className="discovery-job-description">{job.description}</p>}
-      <a className="job-open-link" href={job.url} target="_blank" rel="noopener noreferrer">View job on Arbeitnow <span aria-hidden="true">↗</span></a>
+      <a className="job-open-link" href={job.url} target="_blank" rel="noopener noreferrer">View job on {job.source} <span aria-hidden="true">↗</span></a>
     </article>
   );
 }
@@ -39,6 +39,7 @@ export default function JobsPage() {
   const [location, setLocation] = useState("");
   const [remote, setRemote] = useState("");
   const [jobType, setJobType] = useState("");
+  const [source, setSource] = useState("all");
   const [jobs, setJobs] = useState([]);
   const [nextPage, setNextPage] = useState(null);
   const [visibleCount, setVisibleCount] = useState(24);
@@ -63,7 +64,8 @@ export default function JobsPage() {
     location: location.trim(),
     remote: remote === "remote" ? true : remote === "onsite" ? false : undefined,
     job_type: jobType.trim(),
-  }), [debouncedQuery, location, remote, jobType]);
+    source,
+  }), [debouncedQuery, location, remote, jobType, source]);
 
   useEffect(() => {
     let current = true;
@@ -134,7 +136,7 @@ export default function JobsPage() {
     <section className="jobs-page">
       <div className="eyebrow"><span className="live-dot" /> LIVE JOB SEARCH</div>
       <h1>Discover jobs</h1>
-      <p className="profile-intro">Search current listings from Arbeitnow. Listings currently focus on Germany and Europe.</p>
+      <p className="profile-intro">Search listings from Arbeitnow and global remote roles from Remotive. Filter by source, location, workplace, and job type.</p>
 
       <div className="job-search-filters" role="search">
         <label>Keywords
@@ -149,6 +151,9 @@ export default function JobsPage() {
         <label>Job type
           <input type="search" placeholder="Full time, entry…" value={jobType} onChange={(event) => setJobType(event.target.value)} />
         </label>
+        <label>Source
+          <select value={source} onChange={(event) => setSource(event.target.value)}><option value="all">All sources</option><option value="arbeitnow">Arbeitnow</option><option value="remotive">Remotive</option></select>
+        </label>
       </div>
 
       <div className="job-results-heading"><strong>{loading ? "Searching…" : `${total} ${total === 1 ? "listing" : "listings"} in these source pages`}</strong><span>Results link to the original listing.</span></div>
@@ -157,7 +162,7 @@ export default function JobsPage() {
         <div className="discovery-job-list">{visibleJobs.map((job) => <JobCard key={job.id} job={job} isSaved={savedIds.has(job.id)} isSaving={savingIds.has(job.id)} onToggleSave={toggleSaved} />)}</div>
       )}
       {!loading && canLoadMore && <button className="load-more-jobs" type="button" onClick={loadMore} disabled={loadingMore}>{loadingMore ? "Loading…" : "Load more jobs"}</button>}
-      <footer className="jobs-attribution">Job listing data provided by <a href="https://www.arbeitnow.com" target="_blank" rel="noopener noreferrer">Arbeitnow</a>. Verify details on the original posting.</footer>
+      <footer className="jobs-attribution">Listings provided by <a href="https://www.arbeitnow.com" target="_blank" rel="noopener noreferrer">Arbeitnow</a> and <a href="https://remotive.com/remote-jobs" target="_blank" rel="noopener noreferrer">Remotive</a>. Remotive listings may be delayed by 24 hours. Verify details on the original posting.</footer>
     </section>
   );
 }

@@ -27,9 +27,9 @@ function NextStep({ profile, onNavigate }) {
         <button className="arrow-button" aria-label="Open career profile" onClick={() => onNavigate("Career profile")}>→</button>
       </article>
       <article className="week-card job-source-card">
-        <span className="card-kicker">CURRENT JOB SOURCE</span>
-        <h3>Arbeitnow</h3>
-        <p>Live listings with links to the original posting.</p>
+        <span className="card-kicker">CURRENT JOB SOURCES</span>
+        <h3>Arbeitnow + Remotive</h3>
+        <p>Europe-focused roles and global remote listings, linked to their original postings.</p>
         <button className="text-button" onClick={() => onNavigate("Discover jobs")}>Search jobs →</button>
       </article>
     </section>
@@ -68,7 +68,7 @@ export default function Overview({ profile, onNavigate }) {
       </section>
 
       <section className="section-heading overview-jobs-heading">
-        <div><h2>Latest job listings</h2><p>Recent roles from Arbeitnow</p></div>
+        <div><h2>Latest job listings</h2><p>Recent roles from connected sources</p></div>
         <button className="text-button" onClick={() => onNavigate("Discover jobs")}>Search all jobs <span>→</span></button>
       </section>
       <section className="jobs-card overview-jobs-card" aria-live="polite">
@@ -78,7 +78,7 @@ export default function Overview({ profile, onNavigate }) {
         {jobs.map((job) => <RecentJob key={job.id} job={job} />)}
         <button className="load-more" onClick={() => onNavigate("Discover jobs")}>Browse and filter live listings <span>→</span></button>
       </section>
-      <p className="jobs-attribution overview-attribution">Job listing data provided by <a href="https://www.arbeitnow.com" target="_blank" rel="noopener noreferrer">Arbeitnow</a>.</p>
+      <p className="jobs-attribution overview-attribution">Listings provided by <a href="https://www.arbeitnow.com" target="_blank" rel="noopener noreferrer">Arbeitnow</a> and <a href="https://remotive.com/remote-jobs" target="_blank" rel="noopener noreferrer">Remotive</a>. Remotive listings may be delayed by 24 hours.</p>
       <NextStep profile={profile} onNavigate={onNavigate} />
       <footer className="privacy-note">Your profile stays under your control. ApplyPilot links to original job listings.</footer>
     </>

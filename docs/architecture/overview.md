@@ -48,6 +48,6 @@ Candidate accounts authenticate with expiring bearer tokens. Every profile read 
 - app/agents/ — profile, discovery, JD analysis, matching, resume, cover letter, application, tracking, supervisor agents
 - app/workflows/ — LangGraph state, graph construction, and workflow policies
 - app/rag/ — document chunking, embeddings, pgvector retrieval, and grounded context
-- app/integrations/ — additional job sources and authorized application providers; the first Arbeitnow connector currently lives in `app/services/jobs_provider.py`
+- app/integrations/ — additional job sources and authorized application providers; the Arbeitnow and Remotive connectors currently live in `app/services/jobs_provider.py`
 - app/tasks/ — Celery jobs for long-running or scheduled work
 - app/api/v1/ — HTTP endpoints and Pydantic request/response schemas

@@ -28,7 +28,7 @@ When upgrading a database that contains the old shared profile, the migration le
 
 ## Job search
 
-`GET /api/v1/jobs` requires a bearer token. It requests a page from the live Arbeitnow job-board API and applies the search filters to that page. Results contain the title, company, location, remote flag, tags, job types, a plain-text description excerpt, posted date, source listing URL, `match_score`, and `match_reasons`. Jobs are ordered by descending score when profile signals are available.
+`GET /api/v1/jobs` requires a bearer token. By default it combines listings from Arbeitnow and Remotive, with an option to select either source. Results contain the title, company, location, remote flag, tags, job types, a plain-text description excerpt, posted date, source listing URL, `match_score`, and `match_reasons`. Jobs are ordered by descending score when profile signals are available.
 
 Matching is deterministic and uses only saved candidate-provided data: target roles (30%), skills (45%), preferred locations (15%), and work preferences (10%). A dimension is included only when the candidate has saved values for it; the remaining weights are normalized to 100%. `match_reasons` reports matched and unmatched values and each signal's contribution. If no matching fields have been saved, `match_score` is `null` and listings retain source order. This is a transparent heuristic, not a hiring recommendation or a guarantee of job fit.
 
@@ -38,9 +38,10 @@ Matching is deterministic and uses only saved candidate-provided data: target ro
 | `location` | Case-insensitive substring of the job location. |
 | `remote` | `true` returns remote listings; `false` returns those not marked remote. |
 | `job_type` | Case-insensitive substring match against job types. |
-| `page` | Provider page number, starting at 1. |
+| `source` | `all` (default), `arbeitnow`, or `remotive`. |
+| `page` | Result page number, starting at 1. |
 
-Provider pages are cached in-process for five minutes. Arbeitnow listings are Europe-focused. The API requires a visible link back to Arbeitnow; its terms say to contact the provider for commercial use.
+Arbeitnow pages are cached in-process for five minutes. Remotive's feed is cached for six hours in accordance with its recommendation to request data no more than four times daily. Each listing links directly to its original source. Remotive listings may be delayed by 24 hours and are labeled with Remotive attribution as required by its [public API terms](https://remotive.com/remote-jobs/api). Arbeitnow listings remain available for Europe-focused searches.
 
 ## Saved jobs
 

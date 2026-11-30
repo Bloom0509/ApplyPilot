@@ -34,7 +34,7 @@ class JobSearchResponse(BaseModel):
     total: int
     page: int
     next_page: int | None = None
-    source: str = "Arbeitnow"
+    source: str = "Arbeitnow and Remotive"
 
 
 class SavedJobItem(BaseModel):
