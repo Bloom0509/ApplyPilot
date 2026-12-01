@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.api.v1.schemas.profile import CandidateProfile, CandidateProfileInput
@@ -6,7 +7,7 @@ from app.api.v1.schemas.resume import ResumeParseResponse, ResumeProfileSuggesti
 from app.core.security import get_current_user
 from app.db.models import CandidateProfile as CandidateProfileModel, CandidateUser
 from app.db.session import get_db
-from app.services.resume_parser import read_resume, suggest_profile
+from app.services.resume_parser import ResumeOCRUnavailableError, read_resume, suggest_profile
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 MAX_RESUME_BYTES = 8 * 1024 * 1024
@@ -22,7 +23,9 @@ async def parse_resume(
     if len(content) > MAX_RESUME_BYTES:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Resume file must be 8 MB or smaller")
     try:
-        text = read_resume(file.filename or "", content)
+        text = await run_in_threadpool(read_resume, file.filename or "", content)
+    except ResumeOCRUnavailableError as error:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(error)) from error
     except (ValueError, UnicodeDecodeError) as error:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error))
     except Exception as error:
