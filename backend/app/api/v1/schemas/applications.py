@@ -15,6 +15,7 @@ class ApplicationCreate(BaseModel):
     job_description: str | None = Field(default=None, max_length=30000)
     status: ApplicationStatus = "interested"
     applied_at: date | None = None
+    interviewed_at: date | None = None
     notes: str | None = Field(default=None, max_length=10000)
     follow_up_date: date | None = None
 
@@ -27,6 +28,7 @@ class ApplicationUpdate(BaseModel):
     job_description: str | None = Field(default=None, max_length=30000)
     status: ApplicationStatus | None = None
     applied_at: date | None = None
+    interviewed_at: date | None = None
     notes: str | None = Field(default=None, max_length=10000)
     follow_up_date: date | None = None
 
@@ -41,6 +43,7 @@ class ApplicationResponse(BaseModel):
     job_description: str | None
     status: ApplicationStatus
     applied_at: date | None
+    interviewed_at: date | None
     notes: str | None
     follow_up_date: date | None
     created_at: datetime
@@ -51,3 +54,18 @@ class ApplicationResponse(BaseModel):
 
 class ApplicationListResponse(BaseModel):
     applications: list[ApplicationResponse]
+
+
+class ApplicationStatusCount(BaseModel):
+    status: ApplicationStatus
+    count: int
+
+
+class ApplicationAnalyticsResponse(BaseModel):
+    total_applications: int
+    by_status: list[ApplicationStatusCount]
+    submitted_count: int
+    responded_count: int
+    response_rate: float | None
+    interview_count: int
+    average_days_to_interview: float | None

@@ -57,16 +57,17 @@ Apply database migrations before using these endpoints; the saved-jobs table is 
 
 ## Application tracking
 
-Application records are private to the signed-in candidate. Status values are `interested`, `applied`, `interviewing`, `offer`, `rejected`, and `withdrawn`. Follow-up dates are stored as calendar dates and surfaced in the Applications page as due, upcoming, or overdue reminders.
+Application records are private to the signed-in candidate. Status values are `interested`, `applied`, `interviewing`, `offer`, `rejected`, and `withdrawn`. Follow-up dates are stored as calendar dates and surfaced in the Applications page as due, upcoming, or overdue reminders. The page also shows private analytics by status, response rate, and average time from application to interview. Response rate uses submitted applications (`applied`, `interviewing`, `offer`, or `rejected`) as its denominator, and treats `interviewing`, `offer`, or `rejected` as a response. Time to interview includes only records with both dates. Changing a status to `interviewing` records today's date automatically; candidates can edit the date for older applications.
 
 | Method | Path | Behavior |
 | --- | --- | --- |
 | GET | `/api/v1/applications` | List the signed-in candidate's applications, newest activity first. Accepts an optional `status` filter. |
-| POST | `/api/v1/applications` | Create an application record. `title` and `company` are required; listing URL, location, status, applied date, notes, and follow-up date are optional. |
+| GET | `/api/v1/applications/analytics` | Return status counts, submitted/responded counts, response rate, and average days to interview for the signed-in candidate. |
+| POST | `/api/v1/applications` | Create an application record. `title` and `company` are required; listing URL, location, status, applied date, interview date, notes, and follow-up date are optional. |
 | PATCH | `/api/v1/applications/{application_id}` | Update status, dates, notes, or listing details for an owned record. |
 | DELETE | `/api/v1/applications/{application_id}` | Delete an owned application record. |
 
-Migration revision `20261128_0004` creates the application table. Apply it with `alembic -c backend/alembic.ini upgrade head` before using these endpoints.
+Migration revision `20261128_0004` creates the application table. Revision `20261202_0006` adds the interview date used by analytics. Apply migrations with `alembic -c backend/alembic.ini upgrade head` before using these endpoints.
 
 ## Application materials
 

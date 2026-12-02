@@ -97,6 +97,10 @@ export async function getApplications() {
   return request("/api/v1/applications");
 }
 
+export async function getApplicationAnalytics() {
+  return request("/api/v1/applications/analytics");
+}
+
 export async function createApplication(application) {
   return request("/api/v1/applications", { method: "POST", body: JSON.stringify(application) });
 }

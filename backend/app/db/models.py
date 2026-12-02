@@ -82,6 +82,7 @@ class CandidateApplication(Base):
         String(24), nullable=False, default="interested", server_default="interested"
     )
     applied_at: Mapped[date | None] = mapped_column(Date)
+    interviewed_at: Mapped[date | None] = mapped_column(Date)
     notes: Mapped[str | None] = mapped_column(Text)
     follow_up_date: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(

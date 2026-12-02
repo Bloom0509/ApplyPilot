@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { createApplication, deleteApplication, getApplications, updateApplication } from "../services/api.js";
+import { createApplication, deleteApplication, getApplicationAnalytics, getApplications, updateApplication } from "../services/api.js";
 import ApplicationMaterialsPanel from "./ApplicationMaterialsPanel.jsx";
+import ApplicationAnalytics from "./ApplicationAnalytics.jsx";
 
 const statuses = ["interested", "applied", "interviewing", "offer", "rejected", "withdrawn"];
 const statusLabels = {
@@ -31,6 +32,9 @@ function reminderLabel(value) {
 
 export default function ApplicationsPage() {
   const [applications, setApplications] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState("");
   const [drafts, setDrafts] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -41,7 +45,7 @@ export default function ApplicationsPage() {
   const [message, setMessage] = useState("");
   const [newApplication, setNewApplication] = useState({
     title: "", company: "", location: "", job_url: "", job_description: "", status: "interested",
-    applied_at: "", notes: "", follow_up_date: "",
+    applied_at: "", interviewed_at: "", notes: "", follow_up_date: "",
   });
 
   useEffect(() => {
@@ -53,8 +57,24 @@ export default function ApplicationsPage() {
     }).finally(() => {
       if (current) setLoading(false);
     });
+    getApplicationAnalytics().then((result) => {
+      if (current) setAnalytics(result);
+    }).catch((requestError) => {
+      if (current) setAnalyticsError(requestError.message || "Could not load application analytics.");
+    }).finally(() => {
+      if (current) setAnalyticsLoading(false);
+    });
     return () => { current = false; };
   }, []);
+
+  function refreshAnalytics() {
+    getApplicationAnalytics().then((result) => {
+      setAnalytics(result);
+      setAnalyticsError("");
+    }).catch((requestError) => {
+      setAnalyticsError(requestError.message || "Could not refresh application analytics.");
+    });
+  }
 
   const visibleApplications = useMemo(() => (
     statusFilter === "all"
@@ -87,11 +107,13 @@ export default function ApplicationsPage() {
         job_url: newApplication.job_url || null,
         job_description: newApplication.job_description || null,
         applied_at: newApplication.applied_at || null,
+        interviewed_at: newApplication.interviewed_at || (newApplication.status === "interviewing" ? localToday() : null),
         notes: newApplication.notes || null,
         follow_up_date: newApplication.follow_up_date || null,
       });
       setApplications((current) => [created, ...current]);
-      setNewApplication({ title: "", company: "", location: "", job_url: "", job_description: "", status: "interested", applied_at: "", notes: "", follow_up_date: "" });
+      refreshAnalytics();
+      setNewApplication({ title: "", company: "", location: "", job_url: "", job_description: "", status: "interested", applied_at: "", interviewed_at: "", notes: "", follow_up_date: "" });
       setMessage("Application added to your tracker.");
     } catch (requestError) {
       setError(requestError.message || "Could not add the application.");
@@ -104,6 +126,7 @@ export default function ApplicationsPage() {
     return drafts[application.id] || {
       status: application.status,
       applied_at: application.applied_at || "",
+      interviewed_at: application.interviewed_at || "",
       notes: application.notes || "",
       follow_up_date: application.follow_up_date || "",
     };
@@ -125,10 +148,12 @@ export default function ApplicationsPage() {
       const updated = await updateApplication(application.id, {
         status: draft.status,
         applied_at: draft.applied_at || null,
+        interviewed_at: draft.interviewed_at || (draft.status === "interviewing" && application.status !== "interviewing" ? localToday() : null),
         notes: draft.notes || null,
         follow_up_date: draft.follow_up_date || null,
       });
       setApplications((current) => current.map((item) => item.id === updated.id ? updated : item));
+      refreshAnalytics();
       setDrafts((current) => { const next = { ...current }; delete next[application.id]; return next; });
       setMessage("Application updated.");
     } catch (requestError) {
@@ -144,6 +169,7 @@ export default function ApplicationsPage() {
     try {
       await deleteApplication(application.id);
       setApplications((current) => current.filter((item) => item.id !== application.id));
+      refreshAnalytics();
       setDrafts((current) => { const next = { ...current }; delete next[application.id]; return next; });
     } catch (requestError) {
       setError(requestError.message || "Could not remove this application.");
@@ -163,6 +189,8 @@ export default function ApplicationsPage() {
         <span>{dueSoonCount} follow-up{dueSoonCount === 1 ? "" : "s"} due in the next 7 days</span>
       </div>
 
+      <ApplicationAnalytics analytics={analytics} loading={analyticsLoading} error={analyticsError} />
+
       {error && <p className="form-error" role="alert">{error}</p>}
       {message && <p className="form-success" role="status">{message}</p>}
 
@@ -176,6 +204,7 @@ export default function ApplicationsPage() {
           <label className="application-notes-field">Job description<textarea rows="4" maxLength="30000" placeholder="Paste the job description to tailor material drafts." value={newApplication.job_description} onChange={(event) => changeNewApplication("job_description", event.target.value)} /></label>
           <label>Status<select value={newApplication.status} onChange={(event) => changeNewApplication("status", event.target.value)}>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></label>
           <label>Applied date<input type="date" value={newApplication.applied_at} onChange={(event) => changeNewApplication("applied_at", event.target.value)} /></label>
+          <label>Interview date<input type="date" value={newApplication.interviewed_at} onChange={(event) => changeNewApplication("interviewed_at", event.target.value)} /></label>
           <label>Follow-up date<input type="date" value={newApplication.follow_up_date} onChange={(event) => changeNewApplication("follow_up_date", event.target.value)} /></label>
           <label className="application-notes-field">Notes<textarea rows="3" maxLength="10000" value={newApplication.notes} onChange={(event) => changeNewApplication("notes", event.target.value)} /></label>
           <button className="primary-button" type="submit" disabled={saving}>{saving ? "Adding…" : "Add application"}</button>
@@ -206,6 +235,7 @@ export default function ApplicationsPage() {
                 <div className="application-edit-grid">
                   <label>Status<select value={draft.status} onChange={(event) => changeDraft(application, "status", event.target.value)}>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></label>
                   <label>Applied date<input type="date" value={draft.applied_at} onChange={(event) => changeDraft(application, "applied_at", event.target.value)} /></label>
+                  <label>Interview date<input type="date" value={draft.interviewed_at} onChange={(event) => changeDraft(application, "interviewed_at", event.target.value)} /></label>
                   <label>Follow-up date<input type="date" value={draft.follow_up_date} onChange={(event) => changeDraft(application, "follow_up_date", event.target.value)} /></label>
                   <label className="application-notes-field">Notes<textarea rows="3" maxLength="10000" value={draft.notes} onChange={(event) => changeDraft(application, "notes", event.target.value)} /></label>
                 </div>
