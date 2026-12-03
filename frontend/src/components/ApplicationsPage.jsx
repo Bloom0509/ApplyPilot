@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createApplication, deleteApplication, getApplicationAnalytics, getApplications, updateApplication } from "../services/api.js";
 import ApplicationMaterialsPanel from "./ApplicationMaterialsPanel.jsx";
 import ApplicationAnalytics from "./ApplicationAnalytics.jsx";
+import InterviewPrepPanel from "./InterviewPrepPanel.jsx";
 
 const statuses = ["interested", "applied", "interviewing", "offer", "rejected", "withdrawn"];
 const statusLabels = {
@@ -232,6 +233,7 @@ export default function ApplicationsPage() {
                 </header>
                 {reminder && !["offer", "rejected", "withdrawn"].includes(application.status) && <p className={`application-reminder ${overdue ? "is-overdue" : ""}`}>{reminder}</p>}
                 <ApplicationMaterialsPanel application={application} />
+                <InterviewPrepPanel application={application} />
                 <div className="application-edit-grid">
                   <label>Status<select value={draft.status} onChange={(event) => changeDraft(application, "status", event.target.value)}>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></label>
                   <label>Applied date<input type="date" value={draft.applied_at} onChange={(event) => changeDraft(application, "applied_at", event.target.value)} /></label>

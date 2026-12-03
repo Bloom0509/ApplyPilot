@@ -63,6 +63,7 @@ Application records are private to the signed-in candidate. Status values are `i
 | --- | --- | --- |
 | GET | `/api/v1/applications` | List the signed-in candidate's applications, newest activity first. Accepts an optional `status` filter. |
 | GET | `/api/v1/applications/analytics` | Return status counts, submitted/responded counts, response rate, and average days to interview for the signed-in candidate. |
+| POST | `/api/v1/applications/{application_id}/interview-prep` | Generate role-specific practice questions from the owned application's job description and the candidate's saved profile. An optional `job_description` replaces and saves the application's description. Returns questions with rationale and profile connections; it does not generate answers. Requires a saved profile (`409`) and a job description (`422`). |
 | POST | `/api/v1/applications` | Create an application record. `title` and `company` are required; listing URL, location, status, applied date, interview date, notes, and follow-up date are optional. |
 | PATCH | `/api/v1/applications/{application_id}` | Update status, dates, notes, or listing details for an owned record. |
 | DELETE | `/api/v1/applications/{application_id}` | Delete an owned application record. |
@@ -81,6 +82,8 @@ Material drafts are private to the signed-in candidate. Generation uses a local 
 | DELETE | `/api/v1/materials/{draft_id}` | Delete an owned draft. |
 
 Application records accept optional `job_description` text so it can be reused when generating drafts. Migration revision `20261129_0005` adds this field and the draft table.
+
+Interview preparation is deterministic and uses the saved candidate profile and supplied or stored job description. It turns listing requirements into practice prompts and highlights relevant profile skills or experience; candidates should answer using their own accurate examples. It does not call an LLM or invent answers.
 
 Apply database migrations before starting the API:
 

@@ -12,9 +12,11 @@ from app.api.v1.schemas.applications import (
     ApplicationStatusCount,
     ApplicationUpdate,
 )
+from app.api.v1.schemas.interview_prep import InterviewPrepRequest, InterviewPrepResponse
 from app.core.security import get_current_user
-from app.db.models import CandidateApplication, CandidateUser
+from app.db.models import CandidateApplication, CandidateProfile, CandidateUser
 from app.db.session import get_db
+from app.services.interview_prep import generate_interview_questions
 
 router = APIRouter(prefix="/applications", tags=["applications"])
 APPLICATION_STATUSES: tuple[ApplicationStatus, ...] = (
@@ -65,6 +67,47 @@ def get_application_analytics(
         interview_count=len(interview_durations),
         average_days_to_interview=(round(sum(interview_durations) / len(interview_durations), 1)
                                    if interview_durations else None),
+    )
+
+
+@router.post("/{application_id}/interview-prep", response_model=InterviewPrepResponse)
+def create_interview_prep(
+    application_id: int,
+    data: InterviewPrepRequest,
+    db: Session = Depends(get_db),
+    user: CandidateUser = Depends(get_current_user),
+) -> InterviewPrepResponse:
+    application = db.query(CandidateApplication).filter_by(id=application_id, user_id=user.id).first()
+    if application is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Application not found")
+    profile = db.query(CandidateProfile).filter_by(user_id=user.id).first()
+    if profile is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Create and save a career profile before generating interview practice questions.",
+        )
+
+    job_description = data.job_description.strip() if data.job_description is not None else application.job_description
+    if not job_description:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Add the job description to generate role-specific questions.",
+        )
+    if data.job_description is not None and job_description != application.job_description:
+        application.job_description = job_description
+        db.commit()
+
+    questions = generate_interview_questions(
+        profile=profile,
+        job_title=application.title,
+        company=application.company,
+        job_description=job_description,
+    )
+    return InterviewPrepResponse(
+        job_title=application.title,
+        company=application.company,
+        questions=questions,
+        preparation_note="These prompts are generated from your saved profile and this job description. Use accurate examples from your own experience; no answers are generated.",
     )
 
 

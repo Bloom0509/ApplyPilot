@@ -101,6 +101,13 @@ export async function getApplicationAnalytics() {
   return request("/api/v1/applications/analytics");
 }
 
+export async function generateInterviewPrep(applicationId, jobDescription) {
+  return request(`/api/v1/applications/${applicationId}/interview-prep`, {
+    method: "POST",
+    body: JSON.stringify({ job_description: jobDescription || null }),
+  });
+}
+
 export async function createApplication(application) {
   return request("/api/v1/applications", { method: "POST", body: JSON.stringify(application) });
 }
