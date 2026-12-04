@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
@@ -64,11 +66,29 @@ def get_jobs(
     location: str | None = Query(default=None, max_length=120),
     remote: bool | None = None,
     job_type: str | None = Query(default=None, max_length=100),
+    company: str | None = Query(default=None, max_length=120),
+    experience_level: Literal["internship", "entry", "mid", "senior", "lead"] | None = None,
+    posted_within_days: int | None = Query(default=None, ge=1, le=365),
+    salary_min: float | None = Query(default=None, gt=0),
+    salary_max: float | None = Query(default=None, gt=0),
+    salary_currency: str | None = Query(default=None, min_length=3, max_length=3, pattern="^[A-Za-z]{3}$"),
+    salary_period: Literal["year", "month", "hour", "unspecified"] | None = None,
     source: str = Query(default="all", pattern="^(all|arbeitnow|remotive)$"),
     page: int = Query(default=1, ge=1, le=1000),
     db: Session = Depends(get_db),
     user: CandidateUser = Depends(get_current_user),
 ) -> JobSearchResponse:
+    if salary_min is not None or salary_max is not None:
+        if salary_currency is None or salary_period is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Salary bounds require a currency and pay period so listings can be compared consistently.",
+            )
+        if salary_min is not None and salary_max is not None and salary_min > salary_max:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Minimum salary cannot be higher than maximum salary.",
+            )
     profile = db.query(CandidateProfileModel).filter_by(user_id=user.id).first()
     try:
         jobs, total, next_page, source_label = search_jobs(
@@ -78,6 +98,13 @@ def get_jobs(
             job_type=job_type,
             source=source,
             page=page,
+            company=company,
+            experience_level=experience_level,
+            posted_within_days=posted_within_days,
+            salary_min=salary_min,
+            salary_max=salary_max,
+            salary_currency=salary_currency.upper() if salary_currency else None,
+            salary_period=salary_period,
         )
     except JobSourceError as error:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(error)) from error

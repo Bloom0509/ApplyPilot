@@ -16,6 +16,10 @@ function JobCard({ job, isSaved, isSaving, onToggleSave }) {
         {isSaving ? "Saving…" : isSaved ? "Saved · Remove" : "Save job"}
       </button>
       <div className="discovery-job-meta"><strong>{job.company}</strong><span>{job.location}</span>{job.remote && <span className="job-tag remote-tag">Remote</span>}</div>
+      {(job.salary || job.experience_level) && <div className="job-tags job-detail-tags">
+        {job.salary && <span className="job-tag">Salary: {job.salary}</span>}
+        {job.experience_level && <span className="job-tag">{job.experience_level.replace(/\b\w/g, (letter) => letter.toUpperCase())} level</span>}
+      </div>}
       {labels.length > 0 && <div className="job-tags">{labels.map((label) => <span className="job-tag" key={label}>{label}</span>)}</div>}
       <div className="match-explanation">
         {job.match_score === null ? <p className="match-not-ready">Add skills, target roles, or preferences to your career profile to see a personalized match score.</p> : <>
@@ -39,6 +43,13 @@ export default function JobsPage() {
   const [location, setLocation] = useState("");
   const [remote, setRemote] = useState("");
   const [jobType, setJobType] = useState("");
+  const [company, setCompany] = useState("");
+  const [experienceLevel, setExperienceLevel] = useState("");
+  const [postedWithinDays, setPostedWithinDays] = useState("");
+  const [salaryMin, setSalaryMin] = useState("");
+  const [salaryMax, setSalaryMax] = useState("");
+  const [salaryCurrency, setSalaryCurrency] = useState("USD");
+  const [salaryPeriod, setSalaryPeriod] = useState("unspecified");
   const [source, setSource] = useState("all");
   const [jobs, setJobs] = useState([]);
   const [nextPage, setNextPage] = useState(null);
@@ -64,8 +75,15 @@ export default function JobsPage() {
     location: location.trim(),
     remote: remote === "remote" ? true : remote === "onsite" ? false : undefined,
     job_type: jobType.trim(),
+    company: company.trim(),
+    experience_level: experienceLevel,
+    posted_within_days: postedWithinDays,
+    salary_min: salaryMin,
+    salary_max: salaryMax,
+    salary_currency: salaryMin || salaryMax ? salaryCurrency.trim().toUpperCase() : "",
+    salary_period: salaryMin || salaryMax ? salaryPeriod : "",
     source,
-  }), [debouncedQuery, location, remote, jobType, source]);
+  }), [debouncedQuery, location, remote, jobType, company, experienceLevel, postedWithinDays, salaryMin, salaryMax, salaryCurrency, salaryPeriod, source]);
 
   useEffect(() => {
     let current = true;
@@ -136,7 +154,7 @@ export default function JobsPage() {
     <section className="jobs-page">
       <div className="eyebrow"><span className="live-dot" /> LIVE JOB SEARCH</div>
       <h1>Discover jobs</h1>
-      <p className="profile-intro">Search listings from Arbeitnow and global remote roles from Remotive. Filter by source, location, workplace, and job type.</p>
+      <p className="profile-intro">Search listings from Arbeitnow and global remote roles from Remotive. Salary and experience filters use listing data where available.</p>
 
       <div className="job-search-filters" role="search">
         <label>Keywords
@@ -151,10 +169,32 @@ export default function JobsPage() {
         <label>Job type
           <input type="search" placeholder="Full time, entry…" value={jobType} onChange={(event) => setJobType(event.target.value)} />
         </label>
+        <label>Company
+          <input type="search" placeholder="Company name" value={company} onChange={(event) => setCompany(event.target.value)} />
+        </label>
+        <label>Experience level
+          <select value={experienceLevel} onChange={(event) => setExperienceLevel(event.target.value)}><option value="">Any level</option><option value="internship">Internship</option><option value="entry">Entry</option><option value="mid">Mid-level</option><option value="senior">Senior</option><option value="lead">Lead / Principal</option></select>
+        </label>
+        <label>Date posted
+          <select value={postedWithinDays} onChange={(event) => setPostedWithinDays(event.target.value)}><option value="">Any time</option><option value="1">Past 24 hours</option><option value="7">Past week</option><option value="14">Past 2 weeks</option><option value="30">Past month</option><option value="90">Past 3 months</option></select>
+        </label>
+        <label>Minimum salary
+          <input type="number" min="1" step="any" placeholder="No minimum" value={salaryMin} onChange={(event) => setSalaryMin(event.target.value)} />
+        </label>
+        <label>Maximum salary
+          <input type="number" min="1" step="any" placeholder="No maximum" value={salaryMax} onChange={(event) => setSalaryMax(event.target.value)} />
+        </label>
+        <label>Salary currency
+          <input type="text" maxLength="3" pattern="[A-Za-z]{3}" title="Enter a three-letter currency code, such as USD or EUR" value={salaryCurrency} onChange={(event) => setSalaryCurrency(event.target.value.toUpperCase())} />
+        </label>
+        <label>Salary period
+          <select value={salaryPeriod} onChange={(event) => setSalaryPeriod(event.target.value)}><option value="unspecified">Period not stated</option><option value="year">Per year</option><option value="month">Per month</option><option value="hour">Per hour</option></select>
+        </label>
         <label>Source
           <select value={source} onChange={(event) => setSource(event.target.value)}><option value="all">All sources</option><option value="arbeitnow">Arbeitnow</option><option value="remotive">Remotive</option></select>
         </label>
       </div>
+      {(salaryMin || salaryMax) && <p className="job-filter-help">Salary bounds only match listings with a parsed {salaryCurrency || "currency"} range marked “{salaryPeriod === "unspecified" ? "period not stated" : `per ${salaryPeriod}`}”.</p>}
 
       <div className="job-results-heading"><strong>{loading ? "Searching…" : `${total} ${total === 1 ? "listing" : "listings"} in these source pages`}</strong><span>Results link to the original listing.</span></div>
       {error && <p className="form-error" role="alert">{error}</p>}

@@ -24,6 +24,12 @@ class JobListing(BaseModel):
     tags: list[str]
     job_types: list[str]
     posted_at: datetime | None = None
+    salary: str | None = None
+    salary_min: float | None = None
+    salary_max: float | None = None
+    salary_currency: str | None = None
+    salary_period: str | None = None
+    experience_level: str | None = None
     source: str = "Arbeitnow"
     match_score: int | None = None
     match_reasons: list[MatchReason] = Field(default_factory=list)

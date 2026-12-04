@@ -28,7 +28,7 @@ When upgrading a database that contains the old shared profile, the migration le
 
 ## Job search
 
-`GET /api/v1/jobs` requires a bearer token. By default it combines listings from Arbeitnow and Remotive, with an option to select either source. Results contain the title, company, location, remote flag, tags, job types, a plain-text description excerpt, posted date, source listing URL, `match_score`, and `match_reasons`. Jobs are ordered by descending score when profile signals are available.
+`GET /api/v1/jobs` requires a bearer token. By default it combines listings from Arbeitnow and Remotive, with an option to select either source. Results contain the title, company, location, remote flag, tags, job types, a plain-text description excerpt, posted date, salary metadata when parsed, inferred experience level when recognizable, source listing URL, `match_score`, and `match_reasons`. Jobs are ordered by descending score when profile signals are available. Salary and experience metadata may be absent when a source does not provide recognizable information; experience level is inferred from listing text if no structured level is available.
 
 Matching is deterministic and uses only saved candidate-provided data: target roles (30%), skills (45%), preferred locations (15%), and work preferences (10%). A dimension is included only when the candidate has saved values for it; the remaining weights are normalized to 100%. `match_reasons` reports matched and unmatched values and each signal's contribution. If no matching fields have been saved, `match_score` is `null` and listings retain source order. This is a transparent heuristic, not a hiring recommendation or a guarantee of job fit.
 
@@ -38,10 +38,15 @@ Matching is deterministic and uses only saved candidate-provided data: target ro
 | `location` | Case-insensitive substring of the job location. |
 | `remote` | `true` returns remote listings; `false` returns those not marked remote. |
 | `job_type` | Case-insensitive substring match against job types. |
+| `company` | Case-insensitive substring of the company name. |
+| `experience_level` | `internship`, `entry`, `mid`, `senior`, or `lead`; returns listings with a matching level in structured data or recognizable listing text. |
+| `posted_within_days` | Return listings posted within the last 1–365 days. Listings without a known posting date are excluded. |
+| `salary_min`, `salary_max` | Numeric range bounds in the listed salary's currency and period. At least one bound can be supplied; bounds must be positive and minimum cannot exceed maximum. |
+| `salary_currency`, `salary_period` | Required with salary bounds. Currency is a three-letter code; period is `year`, `month`, `hour`, or `unspecified`. Only listings with a parsed matching currency and period are compared. |
 | `source` | `all` (default), `arbeitnow`, or `remotive`. |
 | `page` | Result page number, starting at 1. |
 
-Arbeitnow pages are cached in-process for five minutes. Remotive's feed is cached for six hours in accordance with its recommendation to request data no more than four times daily. Each listing links directly to its original source. Remotive listings may be delayed by 24 hours and are labeled with Remotive attribution as required by its [public API terms](https://remotive.com/remote-jobs/api). Arbeitnow listings remain available for Europe-focused searches.
+Salary range filtering compares amounts only when the listing includes a parseable range and currency. Listings without a stated pay period are grouped under `unspecified`; no currencies or pay periods are converted. Provider fields are not complete, so missing salary data is not treated as zero. Arbeitnow pages are cached in-process for five minutes. Remotive's feed is cached for six hours in accordance with its recommendation to request data no more than four times daily. Each listing links directly to its original source. Remotive listings may be delayed by 24 hours and are labeled with Remotive attribution as required by its [public API terms](https://remotive.com/remote-jobs/api). Arbeitnow listings remain available for Europe-focused searches.
 
 ## Saved jobs
 
