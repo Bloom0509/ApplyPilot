@@ -84,7 +84,10 @@ Material drafts are private to the signed-in candidate. Generation uses a local 
 | GET | `/api/v1/materials` | List the signed-in candidate's drafts. Accepts optional `application_id`. |
 | POST | `/api/v1/materials/generate` | Generate and persist a `resume` or `cover_letter` draft for an owned `application_id`, or standalone using `job_title` and `company`. `job_description` can be supplied or comes from the application record. |
 | PATCH | `/api/v1/materials/{draft_id}` | Save edited `content`, mark it reviewed with `reviewed: true`, or clear review with `reviewed: false`. |
+| GET | `/api/v1/materials/{draft_id}/export?format=pdf` or `?format=docx` | Download the saved draft as PDF or DOCX. Only reviewed drafts can be exported (`409` otherwise). |
 | DELETE | `/api/v1/materials/{draft_id}` | Delete an owned draft. |
+
+Export downloads contain the saved draft version and are available only to its owner after review. Saving content edits clears the review marker, so the edited version must be reviewed again before exporting. PDF export uses ReportLab; DOCX export uses python-docx.
 
 Application records accept optional `job_description` text so it can be reused when generating drafts. Migration revision `20261129_0005` adds this field and the draft table.
 

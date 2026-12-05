@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { deleteMaterialDraft, generateMaterialDraft, getMaterialDrafts, updateMaterialDraft } from "../services/api.js";
+import { deleteMaterialDraft, downloadMaterialDraft, generateMaterialDraft, getMaterialDrafts, updateMaterialDraft } from "../services/api.js";
 
 const labels = { resume: "Resume", cover_letter: "Cover letter" };
 
@@ -10,6 +10,7 @@ export default function ApplicationMaterialsPanel({ application }) {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState("");
   const [savingId, setSavingId] = useState(null);
+  const [exporting, setExporting] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -64,6 +65,29 @@ export default function ApplicationMaterialsPanel({ application }) {
     }
   }
 
+  async function handleExport(draft, format) {
+    const exportKey = String(draft.id) + "-" + format;
+    setExporting(exportKey);
+    setError("");
+    setMessage("");
+    try {
+      const { blob, filename } = await downloadMaterialDraft(draft.id, format);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setMessage(format.toUpperCase() + " downloaded.");
+    } catch (requestError) {
+      setError(requestError.message || ("Could not export this draft as " + format.toUpperCase() + "."));
+    } finally {
+      setExporting("");
+    }
+  }
+
   async function handleDelete(draft) {
     setSavingId(draft.id);
     setError("");
@@ -81,7 +105,7 @@ export default function ApplicationMaterialsPanel({ application }) {
   return (
     <details className="application-materials-panel">
       <summary>Resume and cover-letter drafts</summary>
-      <p className="materials-review-note">Drafts use your saved profile details and the job description below. Edit and review every statement before using it. Nothing is submitted or shared.</p>
+      <p className="materials-review-note">Drafts use your saved profile details and the job description below. Edit and review every statement before using it. Reviewed drafts can be downloaded as PDF or DOCX. Nothing is submitted or shared.</p>
       <label className="materials-job-description">Job description for tailoring
         <textarea rows="5" maxLength="30000" value={jobDescription} onChange={(event) => setJobDescription(event.target.value)} placeholder="Paste the job description for more relevant skills and role details." />
       </label>
@@ -106,6 +130,8 @@ export default function ApplicationMaterialsPanel({ application }) {
                 <div className="material-draft-actions">
                   <button className="primary-button" type="button" onClick={() => handleSave(draft, false)} disabled={savingId === draft.id || !changed}>{savingId === draft.id ? "Saving…" : "Save edits"}</button>
                   <button className="save-job-button" type="button" onClick={() => handleSave(draft, true)} disabled={savingId === draft.id || Boolean(draft.reviewed_at && !changed)}>{changed ? "Save and mark reviewed" : "Mark reviewed"}</button>
+                  <button className="secondary-button" type="button" onClick={() => handleExport(draft, "pdf")} disabled={!draft.reviewed_at || changed || Boolean(exporting) || savingId === draft.id}>{exporting === String(draft.id) + "-pdf" ? "Preparing PDF…" : "Download PDF"}</button>
+                  <button className="secondary-button" type="button" onClick={() => handleExport(draft, "docx")} disabled={!draft.reviewed_at || changed || Boolean(exporting) || savingId === draft.id}>{exporting === String(draft.id) + "-docx" ? "Preparing DOCX…" : "Download DOCX"}</button>
                   <button className="application-remove-button" type="button" onClick={() => handleDelete(draft)} disabled={savingId === draft.id}>Delete draft</button>
                 </div>
               </article>

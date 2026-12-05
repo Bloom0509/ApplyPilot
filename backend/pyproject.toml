@@ -17,6 +17,7 @@ dependencies = [
   "rapidocr>=3.10.0",
   "onnxruntime",
   "python-docx",
+  "reportlab>=4.2",
   "psycopg[binary]",
   "sqlalchemy>=2.0",
   "alembic>=1.13",

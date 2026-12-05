@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.api.v1.schemas.materials import (
@@ -18,8 +19,13 @@ from app.db.models import (
 )
 from app.db.session import get_db
 from app.services.materials import generate_material
+from app.services.material_exports import create_docx, create_pdf, export_filename
 
 router = APIRouter(prefix="/materials", tags=["application materials"])
+EXPORT_FORMATS = {
+    "docx": ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", create_docx),
+    "pdf": ("application/pdf", create_pdf),
+}
 
 
 @router.get("", response_model=MaterialDraftListResponse)
@@ -111,6 +117,37 @@ def update_material_draft(
     db.commit()
     db.refresh(draft)
     return draft
+
+
+@router.get("/{draft_id}/export")
+def export_material_draft(
+    draft_id: int,
+    format: str = Query(pattern="^(pdf|docx)$"),
+    db: Session = Depends(get_db),
+    user: CandidateUser = Depends(get_current_user),
+) -> StreamingResponse:
+    draft = db.query(ApplicationMaterialDraft).filter_by(id=draft_id, user_id=user.id).first()
+    if draft is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Material draft not found")
+    if draft.reviewed_at is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Review and save this draft before exporting it.",
+        )
+
+    media_type, export = EXPORT_FORMATS[format]
+    content = export(
+        material_type=draft.material_type,
+        title=draft.title,
+        company=draft.company,
+        content=draft.content,
+    )
+    filename = export_filename(draft.material_type, draft.title, draft.company, format)
+    return StreamingResponse(
+        iter([content]),
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.delete("/{draft_id}", status_code=status.HTTP_204_NO_CONTENT)

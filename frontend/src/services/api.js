@@ -120,6 +120,30 @@ export async function deleteApplication(applicationId) {
   return request(`/api/v1/applications/${applicationId}`, { method: "DELETE" });
 }
 
+export async function downloadMaterialDraft(draftId, format) {
+  const path = "/api/v1/materials/" + draftId + "/export?format=" + encodeURIComponent(format);
+  const headers = {};
+  if (accessToken) headers.Authorization = "Bearer " + accessToken;
+  const response = await fetch(API_BASE_URL + path, { headers });
+  if (!response.ok) {
+    let message = "Request failed (" + response.status + ")";
+    try {
+      const body = await response.json();
+      if (typeof body.detail === "string") message = body.detail;
+    } catch {
+      // Keep the HTTP status message if the server did not return JSON.
+    }
+    if (response.status === 401) {
+      setAccessToken(null);
+      window.dispatchEvent(new Event("applypilot:auth-expired"));
+    }
+    throw new Error(message);
+  }
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const filename = disposition.match(/filename="([^"]+)"/i)?.[1] || ("application_material." + format);
+  return { blob: await response.blob(), filename };
+}
+
 export async function getMaterialDrafts(applicationId) {
   const params = new URLSearchParams({ application_id: String(applicationId) });
   return request(`/api/v1/materials?${params}`);
